@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f9c935">
+<meta name="description" content="SiwanRide — 100 KM Bike, Auto & Cab booking app with Firebase sync, GPay/PhonePe payouts, OTP and shared map.">
+<title>SiwanRide v10 — Smooth Working Ride App</title>
+<style>
+:root{
+  --primary:#f9c935;--primary-dark:#e5b41e;--primary-soft:#fff9db;
+  --ink:#141414;--muted:#64748b;--bg:#e5e7eb;--white:#ffffff;--border:#e5e7eb;
+  --green:#16a34a;--green-soft:#dcfce7;--red:#e11d48;--red-soft:#fee2e2;
+  --blue:#1d4ed8;--blue-soft:#dbeafe;--amber:#b45309;--amber-soft:#fef3c7;
+  --radius:14px;--radius-sm:10px;
+  --shadow-sm:0 2px 10px rgba(0,0,0,.14);--shadow-lg:0 -8px 30px rgba(0,0,0,.28);
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid rgba(249,201,53,.75);outline-offset:2px;border-radius:8px}
+.app-shell{position:relative;width:100%;max-width:480px;height:100dvh;margin:0 auto;background:var(--white);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 32px rgba(0,0,0,.2)}
+
+/* Map */
+.map-section{position:relative;width:100%;flex:0 0 43%;min-height:240px;background:#eef2f6;overflow:hidden;touch-action:none;user-select:none}
+.map-svg{width:100%;height:100%;display:block;cursor:grab;will-change:transform}
+.map-svg:active{cursor:grabbing}
+.app-top-brand{position:absolute;top:calc(8px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:26;background:rgba(20,20,20,.96);color:var(--primary);padding:6px 14px;border-radius:999px;font-size:.74rem;font-weight:900;letter-spacing:.4px;display:inline-flex;align-items:center;gap:6px;box-shadow:var(--shadow-sm);white-space:nowrap;cursor:pointer}
+.sync-pill{font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#e2e8f0;color:#1e293b}
+.sync-pill.live{background:var(--green-soft);color:#15803d}
+.sync-pill.err{background:var(--red-soft);color:#b91c1c}
+.admin-lock-btn{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px;border:2.5px solid var(--ink);background:var(--primary);color:var(--ink);font-size:1.2rem;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.28);flex-shrink:0;transition:transform .1s var(--ease)}
+.admin-lock-btn:active{transform:scale(.93)}
+.admin-lock-btn.map-corner{position:absolute;top:calc(6px + var(--safe-t));right:10px;z-index:30}
+.map-top-bar{position:absolute;top:calc(56px + var(--safe-t));left:10px;right:10px;z-index:20;display:flex;align-items:center;gap:8px}
+.icon-circle-btn{width:40px;height:40px;flex-shrink:0;border-radius:50%;border:1px solid rgba(0,0,0,.1);background:var(--white);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm);font-size:1.1rem}
+.icon-circle-btn:active{transform:scale(.92)}
+.loc-pills-wrap{flex:1;min-width:0;display:flex;gap:6px}
+.loc-pill{flex:1;min-width:0;background:var(--white);border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:6px 9px;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left}
+.loc-pill:active{transform:scale(.97)}
+.loc-pill-content{min-width:0;flex:1}
+.loc-pill-label{display:flex;align-items:center;gap:4px;font-size:.62rem;font-weight:800;text-transform:uppercase}
+.loc-pill-label.pickup{color:var(--green)}
+.loc-pill-label.drop{color:var(--red)}
+.loc-pill-value{font-size:.78rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.green{background:var(--green)}.dot.red{background:var(--red)}
+.map-bottom-controls{position:absolute;left:10px;right:10px;bottom:14px;z-index:18;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rider-mini-badge{background:var(--ink);color:var(--primary);border:1.5px solid var(--primary);border-radius:999px;padding:8px 12px;font-size:.72rem;font-weight:800;min-height:36px}
+.mode-pill-btn{background:var(--white);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:8px 12px;font-size:.72rem;font-weight:800;min-height:36px}
+.mode-pill-btn:active{transform:scale(.95)}
+.gps-btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(0,0,0,.1);background:var(--white);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm);flex-shrink:0;font-size:1.1rem}
+.gps-btn:active{transform:scale(.92)}
+.map-zoom-group{position:absolute;right:10px;bottom:64px;z-index:18;display:flex;flex-direction:column;gap:6px}
+.map-zoom-group button{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.95);border:1px solid rgba(0,0,0,.1);box-shadow:var(--shadow-sm);font-size:1.1rem;font-weight:900}
+.map-zoom-group button:active{transform:scale(.9)}
+
+/* Sheet */
+.bottom-sheet{flex:1;min-height:0;background:var(--white);border-top-left-radius:20px;border-top-right-radius:20px;margin-top:-12px;z-index:19;display:flex;flex-direction:column;box-shadow:0 -6px 20px rgba(0,0,0,.1);overflow:hidden}
+.sheet-handle{width:40px;height:4px;border-radius:999px;background:#d1d5db;margin:8px auto 4px;flex-shrink:0}
+.sheet-scroll{flex:1;overflow-y:auto;padding:4px 12px 10px;-webkit-overflow-scrolling:touch}
+.ride-list{display:flex;flex-direction:column;gap:6px}
+.ride-row{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;border:1.5px solid transparent;text-align:left;width:100%;transition:background .15s,border-color .15s,transform .1s var(--ease)}
+.ride-row:active{transform:scale(.99)}
+.ride-row.active{background:var(--primary-soft);border-color:var(--primary)}
+.ride-row-left{display:flex;align-items:center;gap:10px;min-width:0}
+.ride-icon-circle{width:40px;height:40px;border-radius:50%;background:var(--primary);color:var(--ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ride-name{font-size:.9rem;font-weight:800}
+.ride-eta{font-size:.7rem;color:var(--muted);font-weight:600}
+.km-badge{background:rgba(22,163,74,.14);color:#15803d;font-size:.66rem;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.ride-sub{font-size:.72rem;color:var(--muted);margin-top:2px;display:block}
+.ride-price{display:flex;align-items:baseline;gap:6px;font-size:1rem;font-weight:900;flex-shrink:0}
+.ride-price-old{font-size:.75rem;color:#9ca3af;text-decoration:line-through;font-weight:600}
+.sheet-divider{height:1px;background:var(--border);margin:8px 0}
+.option-row{display:flex;align-items:center;justify-content:space-between;padding:9px 6px;border-radius:10px;width:100%;text-align:left}
+.option-row:active{background:#f9fafb}
+.option-left{display:flex;align-items:center;gap:10px;font-size:.84rem;font-weight:700}
+.option-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0}
+.option-icon.coupon{background:var(--green-soft);color:#15803d}
+.option-icon.pay{background:var(--green);color:#fff;font-weight:900}
+.promo-badge{background:var(--amber-soft);color:var(--amber);font-size:.68rem;font-weight:800;padding:2px 7px;border-radius:999px}
+.rider-strip{margin-top:8px;background:var(--primary-soft);border:1.5px solid var(--primary);border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.74rem}
+.rider-strip-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.rider-strip-btn{background:var(--green);color:#fff;font-size:.74rem;font-weight:800;padding:10px 12px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.sheet-footer{padding:10px 12px calc(14px + var(--safe-b));border-top:1px solid var(--border);background:var(--white);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.btn-later{width:62px;height:48px;border-radius:12px;border:1px solid var(--border);background:var(--white);font-size:.68rem;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0}
+.btn-later:active{transform:scale(.95)}
+.btn-book-main{flex:1;height:48px;border-radius:12px;background:var(--primary);color:var(--ink);font-size:.96rem;font-weight:900;box-shadow:0 4px 12px rgba(249,201,53,.45);transition:transform .1s var(--ease)}
+.btn-book-main:active{transform:scale(.98)}
+
+.searching-view{display:none;flex:1;padding:18px 16px;flex-direction:column;justify-content:center;text-align:center;gap:10px;background:var(--white);overflow-y:auto}
+.searching-view.active{display:flex}
+.otp-box{display:inline-block;background:#141414;color:var(--primary);padding:6px 14px;border-radius:10px;font-family:monospace;font-size:1.1rem;font-weight:900;letter-spacing:3px}
+.progress-bar{width:100%;height:6px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+.progress-fill{width:42%;height:100%;background:var(--primary);animation:slideLoad 1.4s infinite ease-in-out}
+@keyframes slideLoad{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+
+/* Modals */
+.modal-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.58);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+.modal-backdrop.open{display:flex;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-sheet{width:100%;max-width:480px;max-height:90dvh;overflow-y:auto;background:var(--white);border-top-left-radius:20px;border-top-right-radius:20px;padding:16px 14px calc(24px + var(--safe-b));box-shadow:var(--shadow-lg);animation:sheetUp .22s var(--ease);-webkit-overflow-scrolling:touch}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+.modal-header h3{font-size:1rem;font-weight:900}
+.btn-close{width:34px;height:34px;border-radius:50%;background:#f3f4f6;font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.form-input{width:100%;height:42px;border:1px solid #d1d5db;border-radius:var(--radius-sm);padding:0 12px;font-size:.86rem;background:var(--white);margin-bottom:9px;outline:none;transition:border-color .15s,box-shadow .15s}
+.form-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(249,201,53,.28)}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.place-item{display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid #f3f4f6;font-size:.85rem;font-weight:600;width:100%;text-align:left}
+.place-item:active{background:var(--primary-soft)}
+.tab-bar{display:flex;gap:6px;margin-bottom:12px;background:#f3f4f6;padding:4px;border-radius:var(--radius-sm)}
+.tab-btn{flex:1;padding:9px 6px;border-radius:8px;font-size:.76rem;font-weight:800;color:#555;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--ink);color:var(--primary)}
+.status-chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.66rem;font-weight:800;text-transform:uppercase;white-space:nowrap}
+.status-chip.pending{background:var(--amber-soft);color:var(--amber)}
+.status-chip.accepted{background:var(--blue-soft);color:var(--blue)}
+.status-chip.started{background:#ede9fe;color:#5b21b6}
+.status-chip.completed{background:var(--green-soft);color:#15803d}
+.status-chip.cancelled{background:var(--red-soft);color:#b91c1c}
+.status-chip.active{background:var(--green-soft);color:#15803d}
+.status-chip.inactive{background:var(--red-soft);color:#b91c1c}
+.btn-sm{border-radius:8px;padding:7px 10px;font-size:.72rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;transition:transform .1s var(--ease)}
+.btn-sm:active{transform:scale(.96)}
+.btn-sm.primary{background:var(--primary);color:var(--ink)}
+.btn-sm.dark{background:var(--ink);color:#fff}
+.btn-sm.green{background:var(--green);color:#fff}
+.btn-sm.red{background:#ef4444;color:#fff}
+.btn-sm.blue{background:var(--blue);color:#fff}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat-card{background:#f9fafb;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;text-align:center}
+.stat-card .num{font-size:.98rem;font-weight:900}
+.stat-card .lbl{font-size:.66rem;color:#666;font-weight:700}
+.history-card{background:#f9fafb;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.79rem;line-height:1.45}
+.pay-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 10px;margin:8px 0;font-size:.76rem;text-align:left}
+.rider-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--primary);flex-shrink:0}
+.code-pill{display:inline-flex;background:var(--ink);color:var(--primary);font-family:monospace;font-size:.7rem;font-weight:800;padding:3px 7px;border-radius:6px}
+.toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%) translateY(10px);z-index:95;background:rgba(20,20,20,.96);color:#fff;padding:10px 16px;border-radius:999px;font-size:.78rem;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty-state{text-align:center;color:#888;padding:20px 12px;font-size:.82rem;line-height:1.5}
+.empty-state strong{display:block;color:#444;font-size:.92rem;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="map-section" id="mapSection">
+    <div class="app-top-brand" id="brandLogoTap">
+      <span>SiwanRide</span>
+      <span style="color:#fff;opacity:.75;font-size:.65rem;">• 100 KM</span>
+      <span class="sync-pill" id="syncBadge">Local</span>
+    </div>
+    <button type="button" class="admin-lock-btn map-corner" id="topAdminLockBtn" aria-label="Owner Admin Panel">🔒</button>
+
+    <div class="map-top-bar">
+      <button type="button" class="icon-circle-btn" id="historyBtn" aria-label="Ride History">⏱</button>
+      <div class="loc-pills-wrap">
+        <button type="button" class="loc-pill" id="pickupPill">
+          <span class="loc-pill-content">
+            <span class="loc-pill-label pickup"><span class="dot green"></span>Pick Up</span>
+            <span class="loc-pill-value" id="pickupDisplay">Siwan Junction</span>
+          </span>
+          <span>›</span>
+        </button>
+        <button type="button" class="loc-pill" id="dropPill">
+          <span class="loc-pill-content">
+            <span class="loc-pill-label drop"><span class="dot red"></span>Drop Off</span>
+            <span class="loc-pill-value" id="dropDisplay">Hospital More</span>
+          </span>
+          <span>›</span>
+        </button>
+      </div>
+    </div>
+
+    <svg class="map-svg" id="mapSvg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="300" fill="#eef2f6"/>
+      <circle cx="200" cy="150" r="120" fill="none" stroke="#f9c935" stroke-width="2" stroke-dasharray="6,6"/>
+      <g stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round">
+        <path d="M0,155 L400,155"/><path d="M200,0 L200,300"/>
+        <path d="M40,40 L360,260"/><path d="M350,30 L50,270"/>
+      </g>
+      <g font-size="8" font-weight="700" fill="#64748b">
+        <text x="58" y="140">Mairwa</text><text x="205" y="28">Gopalganj</text>
+        <text x="275" y="68">Barharia</text><text x="320" y="182">Maharajganj</text>
+        <text x="335" y="284">Chapra</text><text x="28" y="205">Darauli</text>
+      </g>
+      <path id="routeLine" d="M80,155 Q195,90 315,130" fill="none" stroke="#141414" stroke-width="3.5" stroke-dasharray="7,5" stroke-linecap="round"/>
+      <g id="vehiclesLayer"></g>
+      <g id="assignedRiderMarker" style="display:none;"><circle r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2.5"/></g>
+      <g id="pickupPin" transform="translate(80,155)"><circle r="12" fill="#16a34a" opacity=".22"/><circle r="7" fill="#16a34a" stroke="#fff" stroke-width="2.5"/></g>
+      <g id="dropPin" transform="translate(315,130)"><circle r="12" fill="#e11d48" opacity=".22"/><circle r="7" fill="#e11d48" stroke="#fff" stroke-width="2.5"/></g>
+    </svg>
+
+    <div class="map-zoom-group">
+      <button type="button" id="zoomInBtn" aria-label="Zoom in">+</button>
+      <button type="button" id="zoomOutBtn" aria-label="Zoom out">−</button>
+    </div>
+
+    <div class="map-bottom-controls">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="rider-mini-badge" id="openRiderModalBtn">Join: 8797221991</button>
+        <button type="button" class="mode-pill-btn" id="openRiderModeBtn">Rider Mode</button>
+      </div>
+      <button type="button" class="gps-btn" id="recenterBtn" title="GPS / Recenter" aria-label="Recenter map">◎</button>
+    </div>
+  </div>
+
+  <div class="bottom-sheet" id="selectionView">
+    <div class="sheet-handle"></div>
+    <div class="sheet-scroll">
+      <div class="ride-list" id="rideList"></div>
+      <div class="sheet-divider"></div>
+      <button type="button" class="option-row" id="couponRow">
+        <span class="option-left"><span class="option-icon coupon">%</span><span id="couponLabel">Apply Coupon Code</span></span>
+        <span class="promo-badge" id="couponBadge">SIWAN25</span>
+      </button>
+      <button type="button" class="option-row" id="paymentRow">
+        <span class="option-left">
+          <span class="option-icon pay">₹</span>
+          <span><span id="paymentLabel" style="display:block;">Cash / UPI</span><span style="font-size:.7rem;color:#777;">GPay, PhonePe ya Cash</span></span>
+        </span>
+        <span>▾</span>
+      </button>
+      <div class="rider-strip">
+        <div id="riderStripText" style="line-height:1.3;">Rider Account WhatsApp:<br><strong>8797221991</strong></div>
+        <div class="rider-strip-actions">
+          <a id="riderStripWaLink" href="https://wa.me/918797221991" target="_blank" rel="noopener noreferrer" class="rider-strip-btn">WhatsApp</a>
+          <button type="button" class="admin-lock-btn" id="sheetAdminLockBtn" aria-label="Owner Admin Panel">🔒</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn-later" id="laterBtn"><span>📅</span><span id="laterLabel">Later</span></button>
+      <button type="button" class="btn-book-main" id="bookRideBtn">Book Bike</button>
+    </div>
+  </div>
+
+  <div class="searching-view" id="searchingView">
+    <div style="font-size:.74rem;font-weight:800;color:#666;">ACTIVE BOOKING</div>
+    <h2 id="searchingRideTitle">Bike • ₹30</h2>
+    <div>Ride OTP: <span class="otp-box" id="bookingOtpDisplay">0000</span></div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+    <div id="passengerPayCard" class="pay-box"></div>
+    <a id="waDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-book-main" style="display:flex;align-items:center;justify-content:center;background:#16a34a;color:#fff;box-shadow:none;min-height:46px;">Send on WhatsApp</a>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn-sm dark" id="tripDetailsBtn" style="flex:1;height:42px;">Trip Details</button>
+      <button type="button" class="btn-sm red" id="cancelSearchBtn" style="flex:1;height:42px;">New Ride</button>
+    </div>
+  </div>
+</div>
+
+<!-- Location Modal -->
+<div class="modal-backdrop" id="locationModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3 id="locModalTitle">Select Location</h3><button type="button" class="btn-close" data-close="locationModal" aria-label="Close">×</button></div>
+    <input type="text" class="form-input" id="locSearchInput" placeholder="Search Siwan / 100 KM place...">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;background:#f9fafb;padding:8px;border-radius:10px;">
+      <span style="font-size:.74rem;font-weight:700;">Custom KM:</span>
+      <input type="number" id="customKmInput" min="1" max="100" step="0.5" placeholder="1–100" style="flex:1;height:36px;border:1px solid #d1d5db;border-radius:8px;padding:0 8px;">
+      <button type="button" class="btn-sm dark" id="applyCustomKmBtn">Set KM</button>
+    </div>
+    <div id="placeList"></div>
+  </div>
+</div>
+
+<!-- Passenger Modal -->
+<div class="modal-backdrop" id="passengerModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>Confirm Passenger Details</h3><button type="button" class="btn-close" data-close="passengerModal" aria-label="Close">×</button></div>
+    <div id="bookingSummaryBox" class="history-card"></div>
+    <form id="passengerForm">
+      <input type="text" id="paxName" class="form-input" placeholder="Passenger Full Name" required>
+      <input type="tel" id="paxPhone" class="form-input" placeholder="10-Digit Mobile Number" pattern="[0-9]{10}" required>
+      <button type="submit" class="btn-book-main" style="width:100%;">Confirm &amp; Book Ride</button>
+    </form>
+  </div>
+</div>
+
+<!-- Coupon Modal -->
+<div class="modal-backdrop" id="couponModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>Apply Coupon</h3><button type="button" class="btn-close" data-close="couponModal" aria-label="Close">×</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input type="text" id="couponInput" class="form-input" placeholder="SIWAN25 / FIRST10" style="margin-bottom:0;text-transform:uppercase;">
+      <button type="button" class="btn-sm dark" id="applyCouponBtn" style="padding:0 16px;">Apply</button>
+    </div>
+    <button type="button" class="history-card" style="width:100%;text-align:left;" data-quickcoupon="SIWAN25"><strong>SIWAN25</strong> — 25% OFF</button>
+    <button type="button" class="history-card" style="width:100%;text-align:left;" data-quickcoupon="FIRST10"><strong>FIRST10</strong> — Flat ₹10 OFF</button>
+  </div>
+</div>
+
+<!-- Rider Onboarding -->
+<div class="modal-backdrop" id="riderModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>Join as SiwanRide Rider</h3><button type="button" class="btn-close" data-close="riderModal" aria-label="Close">×</button></div>
+    <form id="riderForm">
+      <input type="text" id="riderName" class="form-input" placeholder="Full Name" required>
+      <input type="tel" id="riderPhone" class="form-input" placeholder="10-Digit WhatsApp Number" pattern="[0-9]{10}" required>
+      <input type="text" id="riderArea" class="form-input" placeholder="Area (Siwan, Mairwa...)" required>
+      <div class="form-grid-2">
+        <input type="text" id="riderGpay" class="form-input" placeholder="Google Pay UPI / No.">
+        <input type="text" id="riderPhonepe" class="form-input" placeholder="PhonePe UPI / No.">
+      </div>
+      <select id="riderVehicle" class="form-input">
+        <option value="Bike">Bike</option><option value="Auto">Auto</option>
+        <option value="Auto Plus">Auto Plus</option><option value="Cab Economy">Cab Economy</option>
+      </select>
+      <button type="submit" class="btn-book-main" style="width:100%;background:#16a34a;color:#fff;box-shadow:none;">Send Request on WhatsApp</button>
+    </form>
+  </div>
+</div>
+
+<!-- Rider Mode -->
+<div class="modal-backdrop" id="riderModeModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>Rider Mode (Captain Panel)</h3><button type="button" class="btn-close" data-close="riderModeModal" aria-label="Close">×</button></div>
+    <div id="riderLoginView">
+      <p style="font-size:.78rem;color:#555;margin-bottom:8px;">Demo: <strong>SR-SWN-DEMO-101</strong> / PIN: <strong>1234</strong></p>
+      <form id="riderLoginForm">
+        <input type="text" id="loginRiderCode" class="form-input" placeholder="Special Code or Mobile" required>
+        <input type="password" id="loginRiderPin" class="form-input" placeholder="Rider PIN" required>
+        <button type="submit" class="btn-book-main" style="width:100%;">Login</button>
+      </form>
+    </div>
+    <div id="riderDashView" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;background:#141414;color:#fff;padding:10px;border-radius:10px;margin-bottom:10px;gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:.86rem;font-weight:800;color:var(--primary);" id="activeRiderName">Rider</div>
+          <div style="font-size:.7rem;opacity:.88;" id="activeRiderMeta">Vehicle</div>
+        </div>
+        <button type="button" class="btn-sm red" id="riderLogoutBtn">Logout</button>
+      </div>
+      <div class="stat-grid" id="riderStats"></div>
+      <form id="riderPayoutForm" class="history-card">
+        <div style="font-weight:800;margin-bottom:6px;">My Payout Accounts (Google Pay / PhonePe)</div>
+        <div class="form-grid-2">
+          <input type="text" id="riderEditGpay" class="form-input" placeholder="GPay UPI / Number" style="margin-bottom:0;">
+          <input type="text" id="riderEditPhonepe" class="form-input" placeholder="PhonePe UPI / Number" style="margin-bottom:0;">
+        </div>
+        <button type="submit" class="btn-sm dark" style="width:100%;margin-top:8px;height:36px;">Save Rider GPay / PhonePe</button>
+      </form>
+      <div id="riderTripsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin PIN -->
+<div class="modal-backdrop" id="adminPinModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>Owner Security PIN</h3><button type="button" class="btn-close" data-close="adminPinModal" aria-label="Close">×</button></div>
+    <form id="adminPinForm">
+      <input type="password" id="adminPinInput" class="form-input" placeholder="Enter Admin PIN" inputmode="numeric" required>
+      <button type="submit" class="btn-book-main" style="width:100%;background:#141414;color:var(--primary);box-shadow:none;">Unlock Admin</button>
+    </form>
+  </div>
+</div>
+
+<!-- Admin Dashboard -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>Owner Admin Dashboard</h3><button type="button" class="btn-close" data-close="adminModal" aria-label="Close">×</button></div>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" data-admintab="trips">Ledger</button>
+      <button type="button" class="tab-btn" data-admintab="riders">Riders</button>
+      <button type="button" class="tab-btn" data-admintab="settings">Settings</button>
+    </div>
+    <div id="adminTabTrips"><div class="stat-grid" id="adminStats"></div><div id="adminTripsList"></div></div>
+    <div id="adminTabRiders" style="display:none;">
+      <form id="adminAddRiderForm" class="history-card">
+        <div style="font-weight:800;margin-bottom:6px;">+ Add Rider</div>
+        <input type="text" id="newRiderName" class="form-input" placeholder="Rider Name" required>
+        <div class="form-grid-2">
+          <input type="tel" id="newRiderPhone" class="form-input" placeholder="10-Digit Mobile" pattern="[0-9]{10}" required>
+          <input type="text" id="newRiderArea" class="form-input" placeholder="Area" required>
+        </div>
+        <div class="form-grid-2">
+          <input type="text" id="newRiderPin" class="form-input" placeholder="PIN" required>
+          <input type="text" id="newRiderPlate" class="form-input" placeholder="Vehicle No" required>
+        </div>
+        <div class="form-grid-2">
+          <input type="text" id="newRiderGpay" class="form-input" placeholder="GPay UPI / No.">
+          <input type="text" id="newRiderPhonepe" class="form-input" placeholder="PhonePe UPI / No.">
+        </div>
+        <select id="newRiderVehicle" class="form-input">
+          <option value="Bike">Bike</option><option value="Auto">Auto</option>
+          <option value="Auto Plus">Auto Plus</option><option value="Cab Economy">Cab Economy</option>
+        </select>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input type="text" id="newRiderCode" class="form-input" style="margin-bottom:0;font-family:monospace;" required>
+          <button type="button" class="btn-sm dark" id="regenRiderCodeBtn">Gen</button>
+        </div>
+        <button type="submit" class="btn-book-main" style="width:100%;height:40px;font-size:.86rem;box-shadow:none;">Save Rider</button>
+      </form>
+      <div id="adminRidersList"></div>
+    </div>
+    <div id="adminTabSettings" style="display:none;">
+      <form id="adminSettingsForm">
+        <div style="font-size:.76rem;font-weight:800;margin-bottom:4px;">Owner WhatsApp (with 91)</div>
+        <input type="text" id="setWaNum" class="form-input" required>
+        <div style="font-size:.76rem;font-weight:800;margin-bottom:4px;">Owner Payouts (Google Pay / PhonePe)</div>
+        <div class="form-grid-2">
+          <input type="text" id="setOwnerGpay" class="form-input" placeholder="Owner GPay UPI / No.">
+          <input type="text" id="setOwnerPhonepe" class="form-input" placeholder="Owner PhonePe UPI / No.">
+        </div>
+        <div class="form-grid-2">
+          <label style="font-size:.72rem;font-weight:700;">Commission % <input type="number" id="setCommission" class="form-input" min="0" max="50"></label>
+          <label style="font-size:.72rem;font-weight:700;">New Admin PIN <input type="text" id="setAdminPin" class="form-input" minlength="4"></label>
+        </div>
+        <div class="form-grid-2">
+          <label style="font-size:.72rem;font-weight:700;">Bike ₹/km <input type="number" id="rateBike" class="form-input"></label>
+          <label style="font-size:.72rem;font-weight:700;">Bike Min ₹ <input type="number" id="minBike" class="form-input"></label>
+          <label style="font-size:.72rem;font-weight:700;">Auto ₹/km <input type="number" id="rateAuto" class="form-input"></label>
+          <label style="font-size:.72rem;font-weight:700;">Auto Min ₹ <input type="number" id="minAuto" class="form-input"></label>
+        </div>
+        <button type="submit" class="btn-book-main" style="width:100%;height:42px;box-shadow:none;">Save Settings</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- History -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal-sheet">
+    <div class="modal-header"><h3>My Ride History</h3><button type="button" class="btn-close" data-close="historyModal" aria-label="Close">×</button></div>
+    <div id="historyContainer"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+/* =========================================================
+   SiwanRide v10 — Smooth, resilient, offline-first
+========================================================= */
+
+/* ---------- Firebase (optional, never fatal) ---------- */
+let db = null, firebaseReady = false;
+try {
+  const [{ initializeApp }, { getFirestore, doc, setDoc, onSnapshot }] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+  ]);
+  const app = initializeApp({
+    apiKey: "AIzaSyBNd5l8Rd5vNlmTSfxwgN96RG9aGCMdiXA",
+    authDomain: "rider-b055a.firebaseapp.com",
+    projectId: "rider-b055a",
+    storageBucket: "rider-b055a.firebasestorage.app",
+    messagingSenderId: "284284426",
+    appId: "1:284284426:web:d374a9228e7574bfdd71f3",
+    measurementId: "G-SQ04X3H41E"
+  });
+  db = getFirestore(app);
+  firebaseReady = true;
+  window.__FB = { doc, setDoc, onSnapshot };
+} catch (e) {
+  console.warn('[SiwanRide] Firebase unavailable, running in Local mode:', e.message);
+}
+
+/* ---------- Storage keys ---------- */
+const KEYS = { trips:'siwanride_trips_v10', riders:'siwanride_riders_v10', settings:'siwanride_settings_v10', lock:'siwanride_riderlock_v10' };
+const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('siwanride_sync_v10') : null;
+
+/* ---------- Defaults ---------- */
+const DEFAULT_SETTINGS = {
+  waNum:'918797221991', adminPin:'712502', commissionPct:10,
+  ownerPay:{ gpay:'8797221991@okaxis', phonepe:'8797221991@ybl' },
+  rates:{ bike:{perKm:7,min:30}, auto:{perKm:11,min:50}, autoplus:{perKm:13,min:70}, cab:{perKm:15,min:150} },
+  coupons:{ SIWAN25:true, FIRST10:true }
+};
+
+const PLACES = [
+  { name:'Siwan Junction', x:80, y:155, distKm:0 },
+  { name:'Babunia More', x:155, y:112, distKm:2 },
+  { name:'Hospital More', x:315, y:130, distKm:3 },
+  { name:'Darbar Road', x:265, y:102, distKm:2.5 },
+  { name:'Dak Bunglow', x:220, y:198, distKm:3 },
+  { name:'Chhapra More', x:108, y:235, distKm:3.5 },
+  { name:'Tarwara More', x:325, y:220, distKm:4 },
+  { name:'Gopalganj More', x:210, y:58, distKm:4 },
+  { name:'Ziradei', x:65, y:115, distKm:13 },
+  { name:'Barharia', x:270, y:72, distKm:16 },
+  { name:'Mairwa', x:48, y:88, distKm:22 },
+  { name:'Raghunathpur', x:170, y:245, distKm:24 },
+  { name:'Maharajganj', x:330, y:175, distKm:26 },
+  { name:'Mirganj', x:150, y:48, distKm:26 },
+  { name:'Thawe Mandir', x:185, y:38, distKm:28 },
+  { name:'Hathua', x:120, y:58, distKm:29 },
+  { name:'Gopalganj', x:215, y:25, distKm:33 },
+  { name:'Siswan', x:250, y:278, distKm:35 },
+  { name:'Guthni', x:28, y:130, distKm:36 },
+  { name:'Darauli', x:42, y:205, distKm:38 },
+  { name:'Ekma', x:295, y:265, distKm:42 },
+  { name:'Salempur (UP)', x:24, y:62, distKm:46 },
+  { name:'Baniapur', x:342, y:248, distKm:48 },
+  { name:'Barauli', x:318, y:42, distKm:52 },
+  { name:'Mashrakh', x:368, y:205, distKm:55 },
+  { name:'Deoria Border (UP)', x:22, y:38, distKm:62 },
+  { name:'Chapra', x:365, y:288, distKm:68 },
+  { name:'Gorakhpur Border (UP)', x:18, y:18, distKm:98 }
+];
+
+const RIDES = [
+  { id:'bike', name:'Bike', eta:'5 mins', sub:'Fastest • 1 seat' },
+  { id:'auto', name:'Auto', eta:'2 mins', sub:'3 seats • Everyday' },
+  { id:'autoplus', name:'Auto Plus', eta:'3 mins', sub:'3 seats • Top rated' },
+  { id:'cab', name:'Cab Economy', eta:'6 mins', sub:'4 seats • AC' }
+];
+
+/* ---------- Safe storage with memory fallback ---------- */
+const mem = {};
+function readLocal(k, fb) {
+  try { const v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch {}
+  return (k in mem) ? mem[k] : fb;
+}
+function writeLocal(k, v) {
+  mem[k] = v;
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+}
+
+/* ---------- App data ---------- */
+let settings = mergeSettings(readLocal(KEYS.settings, {}));
+let riders = readLocal(KEYS.riders, null);
+if (!Array.isArray(riders) || !riders.length) riders = defaultRiders();
+let trips = readLocal(KEYS.trips, []);
+if (!Array.isArray(trips)) trips = [];
+
+function mergeSettings(s) {
+  const out = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  if (s && typeof s === 'object') {
+    Object.assign(out, s);
+    out.ownerPay = { ...DEFAULT_SETTINGS.ownerPay, ...(s.ownerPay || {}) };
+    out.rates = { ...DEFAULT_SETTINGS.rates, ...(s.rates || {}) };
+    out.coupons = { ...DEFAULT_SETTINGS.coupons, ...(s.coupons || {}) };
+  }
+  return out;
+}
+
+function defaultRiders() {
+  return [{
+    id:'R101', code:'SR-SWN-DEMO-101', name:'Demo Captain', phone:'8797221991',
+    area:'Siwan City', vehicle:'Bike', plate:'BR29A1234', pin:'1234',
+    pay:{ gpay:'8797221991@okaxis', phonepe:'8797221991@ybl' }, active:true
+  }];
+}
+
+/* ---------- State ---------- */
+const state = {
+  pickup: PLACES[0], drop: PLACES[2], selectedRideId:'bike', coupon:null,
+  payment:'Cash / UPI', editingField:'pickup', customKm:null, scheduleNote:'',
+  loggedRider:null, zoom:1, panX:0, panY:0,
+  failedAttempts:0, lockUntil:0, lastBookingId:null
+};
+
+/* ---------- Utils ---------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = (id) => document.getElementById(id);
+const toastEl = $('toast');
+let toastTimer = null;
+function toast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+}
+function openModal(id) {
+  const el = $(id); if (!el) return;
+  el.classList.add('open');
+  const f = el.querySelector('input, button');
+  if (f) setTimeout(() => { try { f.focus({ preventScroll:true }); } catch {} }, 60);
+}
+function closeModal(id) { $(id)?.classList.remove('open'); }
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+document.querySelectorAll('.modal-backdrop').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) closeModal(bg.id); }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { const o = document.querySelector('.modal-backdrop.open'); if (o) closeModal(o.id); }
+});
+
+/* ---------- Sync layer (debounced + retry) ---------- */
+const syncQueue = new Map();
+let syncTimer = null;
+
+function setSyncBadge(text, cls) {
+  const b = $('syncBadge'); if (!b) return;
+  b.textContent = text;
+  b.classList.remove('live', 'err');
+  if (cls) b.classList.add(cls);
+}
+
+function queueSync(type) {
+  syncQueue.set(type, true);
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(flushSync, 400);
+}
+
+async function flushSync() {
+  if (!firebaseReady || !db || !syncQueue.size) return;
+  const { doc, setDoc } = window.__FB;
+  for (const type of [...syncQueue.keys()]) {
+    try {
+      const payload =
+        type === 'settings' ? settings :
+        type === 'riders' ? riders : trips;
+      await setDoc(doc(db, 'siwanride_v10', type), { items: payload, updatedAt: Date.now() }, { merge: true });
+      syncQueue.delete(type);
+      setSyncBadge('Firebase Live', 'live');
+    } catch (e) {
+      console.warn('[sync fail]', type, e.message);
+      setSyncBadge('Offline', 'err');
+      // keep in queue for next flush (will retry on next call)
+    }
+  }
+}
+
+function saveAll(type) {
+  if (type === 'settings') writeLocal(KEYS.settings, settings);
+  if (type === 'riders') writeLocal(KEYS.riders, riders);
+  if (type === 'trips') writeLocal(KEYS.trips, trips);
+  queueSync(type);
+  try { channel?.postMessage({ type }); } catch {}
+}
+
+/* ---------- Firebase real-time listeners ---------- */
+if (firebaseReady) {
+  try {
+    const { doc, onSnapshot } = window.__FB;
+    onSnapshot(doc(db, 'siwanride_v10', 'settings'), snap => {
+      if (snap.exists() && snap.data()?.items) {
+        settings = mergeSettings(snap.data().items);
+        writeLocal(KEYS.settings, settings);
+        syncOwnerUI(); renderRides(); populateSettings();
+        setSyncBadge('Firebase Live', 'live');
+      }
+    }, err => { console.warn('[settings listener]', err.message); setSyncBadge('Local'); });
+
+    onSnapshot(doc(db, 'siwanride_v10', 'riders'), snap => {
+      if (snap.exists() && Array.isArray(snap.data()?.items)) {
+        riders = snap.data().items;
+        writeLocal(KEYS.riders, riders);
+        if (state.loggedRider) {
+          const fresh = riders.find(r => r.code === state.loggedRider.code);
+          if (fresh?.active) { state.loggedRider = fresh; renderRiderDash(); }
+          else { state.loggedRider = null; }
+        }
+        renderAdminRiders();
+      }
+    }, err => console.warn('[riders listener]', err.message));
+
+    onSnapshot(doc(db, 'siwanride_v10', 'trips'), snap => {
+      if (snap.exists() && Array.isArray(snap.data()?.items)) {
+        trips = snap.data().items;
+        writeLocal(KEYS.trips, trips);
+        renderPassengerBookingCard();
+        renderAdminTrips();
+        if (state.loggedRider) renderRiderDash();
+      }
+    }, err => console.warn('[trips listener]', err.message));
+  } catch (e) {
+    console.warn('[SiwanRide] Firestore listeners failed:', e.message);
+    setSyncBadge('Local');
+  }
+}
+
+channel?.addEventListener('message', (ev) => {
+  const type = ev.data?.type;
+  if (type === 'settings') { settings = mergeSettings(readLocal(KEYS.settings, {})); syncOwnerUI(); renderRides(); }
+  if (type === 'riders') { riders = readLocal(KEYS.riders, riders); renderAdminRiders(); if (state.loggedRider) renderRiderDash(); }
+  if (type === 'trips') { trips = readLocal(KEYS.trips, trips); renderPassengerBookingCard(); renderAdminTrips(); if (state.loggedRider) renderRiderDash(); }
+});
+
+/* ---------- Fare engine ---------- */
+function getKm() {
+  if (state.customKm) return Math.min(100, state.customKm);
+  if (state.pickup.name === state.drop.name) return 1.5;
+  const d = Math.abs((state.drop.distKm || 0) - (state.pickup.distKm || 0));
+  if (d >= 1) return Math.min(100, Math.round(d * 10) / 10);
+  const dx = state.drop.x - state.pickup.x, dy = state.drop.y - state.pickup.y;
+  return Math.max(1.5, Math.min(100, Math.round((Math.sqrt(dx*dx + dy*dy) / 32) * 10) / 10));
+}
+
+function calcFare(ride) {
+  const km = getKm();
+  const cfg = settings.rates[ride.id] || DEFAULT_SETTINGS.rates[ride.id];
+  const raw = Math.max(cfg.min, Math.round(km * cfg.perKm));
+  let final = raw;
+  if (state.coupon === 'SIWAN25' && settings.coupons.SIWAN25) final = Math.max(10, Math.round(raw * .75));
+  if (state.coupon === 'FIRST10' && settings.coupons.FIRST10) final = Math.max(cfg.min, raw - 10);
+  return { raw, final, km };
+}
+
+/* ---------- Icons ---------- */
+function iconSvg(type) {
+  if (type === 'bike') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>';
+  if (type === 'auto' || type === 'autoplus') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16V9a4 4 0 0 1 4-4h7l4 4v7H4z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg>';
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+}
+
+/* ---------- Render rides ---------- */
+function renderRides() {
+  const km = getKm();
+  const list = $('rideList'); if (!list) return;
+  list.innerHTML = RIDES.map(r => {
+    const { raw, final } = calcFare(r);
+    const active = r.id === state.selectedRideId;
+    return `<button type="button" class="ride-row ${active?'active':''}" data-ride="${r.id}" aria-pressed="${active}">
+      <span class="ride-row-left">
+        <span class="ride-icon-circle">${iconSvg(r.id)}</span>
+        <span>
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="ride-name">${esc(r.name)}</span>
+            <span class="ride-eta">${esc(r.eta)}</span>
+            <span class="km-badge">${km} km</span>
+          </span>
+          <span class="ride-sub">${esc(r.sub)}</span>
+        </span>
+      </span>
+      <span class="ride-price">
+        ${raw !== final ? `<span class="ride-price-old">₹${raw}</span>` : ''}
+        <span>₹${final}</span>
+      </span>
+    </button>`;
+  }).join('');
+
+  list.querySelectorAll('.ride-row').forEach(el => el.addEventListener('click', () => {
+    state.selectedRideId = el.dataset.ride;
+    renderRides();
+  }));
+
+  const sel = RIDES.find(r => r.id === state.selectedRideId) || RIDES[0];
+  const btn = $('bookRideBtn'); if (btn) btn.textContent = `Book ${sel.name}`;
+}
+
+/* ---------- Owner UI ---------- */
+function syncOwnerUI() {
+  const clean = String(settings.waNum || '918797221991').replace(/\D/g, '');
+  const disp = clean.slice(-10);
+  const strip = $('riderStripText');
+  if (strip) strip.innerHTML = `Rider Account WhatsApp:<br><strong>${esc(disp)}</strong>`;
+  const wa = $('riderStripWaLink');
+  if (wa) wa.href = `https://wa.me/${clean}?text=${encodeURIComponent('Hello SiwanRide! Mujhe Rider Account open karwana hai.')}`;
+  const join = $('openRiderModalBtn');
+  if (join) join.textContent = `Join: ${disp}`;
+}
+
+/* ---------- UPI link ---------- */
+function upiLink(upi, name, amount) {
+  if (!upi) return '';
+  if (upi.includes('@')) return `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(name)}&am=${amount}&cu=INR`;
+  return `tel:${upi.replace(/\D/g, '')}`;
+}
+
+/* ---------- Passenger active booking card ---------- */
+function renderPassengerBookingCard() {
+  const trip = trips.find(t => t.id === state.lastBookingId) || trips[0];
+  if (!trip) return;
+  const otpEl = $('bookingOtpDisplay');
+  if (otpEl) otpEl.textContent = trip.otp || '1234';
+  const card = $('passengerPayCard');
+  if (!card) return;
+
+  const rider = riders.find(r => r.code === trip.riderCode);
+  const gpay = rider?.pay?.gpay || settings.ownerPay?.gpay || '';
+  const phonepe = rider?.pay?.phonepe || settings.ownerPay?.phonepe || '';
+  const ownerLabel = rider ? `${rider.name} (Rider)` : 'SiwanRide Owner';
+
+  card.innerHTML = `
+    <div><strong>Status:</strong> <span class="status-chip ${(trip.status || 'Pending').toLowerCase()}">${esc(trip.status || 'Pending')}</span> • Pay To: <strong>${esc(ownerLabel)}</strong></div>
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+      ${gpay ? `<a class="btn-sm blue" href="${upiLink(gpay, ownerLabel, trip.fare)}">GPay: ${esc(gpay)}</a>` : ''}
+      ${phonepe ? `<a class="btn-sm dark" href="${upiLink(phonepe, ownerLabel, trip.fare)}">PhonePe: ${esc(phonepe)}</a>` : ''}
+    </div>
+  `;
+}
+
+/* ---------- Map: drag + zoom (with pointer capture) ---------- */
+const mapSection = $('mapSection');
+const mapSvg = $('mapSvg');
+let drag = null;
+function applyMap() {
+  if (!mapSvg) return;
+  mapSvg.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  mapSvg.style.transformOrigin = '200px 150px';
+}
+
+mapSection?.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button')) return;
+  mapSection.setPointerCapture?.(e.pointerId);
+  drag = { id: e.pointerId, x: e.clientX - state.panX, y: e.clientY - state.panY };
+});
+mapSection?.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  state.panX = e.clientX - drag.x;
+  state.panY = e.clientY - drag.y;
+  applyMap();
+});
+mapSection?.addEventListener('pointerup', (e) => {
+  if (drag && e.pointerId === drag.id) drag = null;
+});
+mapSection?.addEventListener('pointercancel', () => { drag = null; });
+
+$('zoomInBtn')?.addEventListener('click', () => { state.zoom = Math.min(2.5, state.zoom + .25); applyMap(); });
+$('zoomOutBtn')?.addEventListener('click', () => { state.zoom = Math.max(1, state.zoom - .25); if (state.zoom === 1) { state.panX = 0; state.panY = 0; } applyMap(); });
+$('recenterBtn')?.addEventListener('click', () => {
+  state.zoom = 1; state.panX = 0; state.panY = 0; applyMap();
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      () => toast('GPS pickup centered on Siwan'),
+      () => toast('Map recentered')
+    );
+  } else {
+    toast('Map recentered');
+  }
+});
+
+function updateMapPins() {
+  const pd = $('pickupDisplay'); if (pd) pd.textContent = state.pickup.name;
+  const dd = $('dropDisplay'); if (dd) dd.textContent = state.drop.name;
+  $('pickupPin')?.setAttribute('transform', `translate(${state.pickup.x},${state.pickup.y})`);
+  $('dropPin')?.setAttribute('transform', `translate(${state.drop.x},${state.drop.y})`);
+  const midY = Math.min(state.pickup.y, state.drop.y) - 36;
+  $('routeLine')?.setAttribute('d', `M${state.pickup.x},${state.pickup.y} Q${(state.pickup.x + state.drop.x)/2},${midY} ${state.drop.x},${state.drop.y}`);
+}
+
+/* ---------- Vehicles animation ---------- */
+const vehicles = [
+  { x:92, y:140, dx:0.25, dy:0.1 },
+  { x:180, y:108, dx:-0.2, dy:0.18 },
+  { x:245, y:168, dx:0.18, dy:-0.2 },
+  { x:130, y:195, dx:0.22, dy:-0.14 },
+  { x:285, y:118, dx:-0.16, dy:0.15 }
+];
+let rafId = null;
+function animateVehicles() {
+  const layer = $('vehiclesLayer'); if (!layer) return;
+  layer.innerHTML = vehicles.map(v => {
+    v.x += v.dx; v.y += v.dy;
+    if (v.x < 24 || v.x > 376) v.dx *= -1;
+    if (v.y < 30 || v.y > 270) v.dy *= -1;
+    return `<g transform="translate(${v.x.toFixed(1)},${v.y.toFixed(1)})"><circle r="7" fill="#f9c935" stroke="#141414" stroke-width="1.5"/><circle r="2" fill="#141414"/></g>`;
+  }).join('');
+  rafId = requestAnimationFrame(animateVehicles);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
+  else if (!rafId) animateVehicles();
+});
+
+/* ---------- Location picker ---------- */
+function renderPlaces(q = '') {
+  const query = q.trim().toLowerCase();
+  let list = PLACES.filter(p => p.name.toLowerCase().includes(query));
+  const listEl = $('placeList'); if (!listEl) return;
+
+  let html = list.map(p => `
+    <button type="button" class="place-item" data-name="${esc(p.name)}" data-x="${p.x}" data-y="${p.y}" data-dist="${p.distKm}">
+      <span>${esc(p.name)}</span>
+      <span class="km-badge">${p.distKm === 0 ? 'City' : p.distKm + ' km'}</span>
+    </button>`).join('');
+
+  if (query && !list.some(p => p.name.toLowerCase() === query)) {
+    html = `<button type="button" class="place-item" data-name="${esc(q.trim())}" data-x="200" data-y="150" data-dist="10">
+      <span>Use "${esc(q.trim())}"</span><span class="km-badge">Custom</span>
+    </button>` + html;
+  }
+
+  if (!html) html = '<div class="empty-state"><strong>No places found</strong>Dusra naam try karein ya custom KM set karein.</div>';
+  listEl.innerHTML = html;
+
+  listEl.querySelectorAll('.place-item').forEach(b => b.addEventListener('click', () => {
+    const ch = { name: b.dataset.name, x: +b.dataset.x, y: +b.dataset.y, distKm: +b.dataset.dist };
+    if (state.editingField === 'pickup') state.pickup = ch; else state.drop = ch;
+    state.customKm = null;
+    updateMapPins(); renderRides(); closeModal('locationModal');
+  }));
+}
+
+$('pickupPill')?.addEventListener('click', () => {
+  state.editingField = 'pickup';
+  const t = $('locModalTitle'); if (t) t.textContent = 'Select Pick Up Location';
+  $('locSearchInput').value = '';
+  renderPlaces(); openModal('locationModal');
+});
+$('dropPill')?.addEventListener('click', () => {
+  state.editingField = 'drop';
+  const t = $('locModalTitle'); if (t) t.textContent = 'Select Drop Off Location';
+  $('locSearchInput').value = '';
+  renderPlaces(); openModal('locationModal');
+});
+$('locSearchInput')?.addEventListener('input', e => renderPlaces(e.target.value));
+$('applyCustomKmBtn')?.addEventListener('click', () => {
+  const v = parseFloat($('customKmInput').value);
+  if (!v || v < 1 || v > 100) return toast('1–100 KM daalein');
+  state.customKm = v; renderRides(); closeModal('locationModal'); toast(`Custom distance: ${v} KM`);
+});
+
+/* ---------- Coupons / Payment / Later ---------- */
+$('couponRow')?.addEventListener('click', () => openModal('couponModal'));
+function applyCpn(code) {
+  const c = String(code || '').trim().toUpperCase();
+  const enabled = (c === 'SIWAN25' && settings.coupons.SIWAN25) || (c === 'FIRST10' && settings.coupons.FIRST10);
+  if (!enabled) return toast('Invalid or disabled coupon');
+  state.coupon = c;
+  const lbl = $('couponLabel'); if (lbl) lbl.textContent = `Coupon: ${c}`;
+  const bdg = $('couponBadge'); if (bdg) bdg.textContent = c === 'SIWAN25' ? '25% OFF' : '₹10 OFF';
+  renderRides(); closeModal('couponModal'); toast(`${c} applied!`);
+}
+$('applyCouponBtn')?.addEventListener('click', () => applyCpn($('couponInput').value));
+document.querySelectorAll('[data-quickcoupon]').forEach(b => b.addEventListener('click', () => applyCpn(b.dataset.quickcoupon)));
+
+$('paymentRow')?.addEventListener('click', () => {
+  const modes = ['Cash / UPI', 'UPI Only', 'Cash Only'];
+  state.payment = modes[(modes.indexOf(state.payment) + 1) % modes.length];
+  const lbl = $('paymentLabel'); if (lbl) lbl.textContent = state.payment;
+  toast(`Payment: ${state.payment}`);
+});
+
+$('laterBtn')?.addEventListener('click', () => {
+  const t = prompt('Preferred pickup time (e.g. Kal subah 7:30 AM):', state.scheduleNote || '');
+  if (t === null) return;
+  state.scheduleNote = t.trim();
+  const lbl = $('laterLabel'); if (lbl) lbl.textContent = state.scheduleNote ? 'Scheduled' : 'Later';
+  toast(state.scheduleNote ? `Scheduled: ${state.scheduleNote}` : 'Schedule cleared');
+});
+
+/* ---------- Booking ---------- */
+$('bookRideBtn')?.addEventListener('click', () => {
+  const r = RIDES.find(x => x.id === state.selectedRideId) || RIDES[0];
+  const { final, km } = calcFare(r);
+  const box = $('bookingSummaryBox');
+  if (box) box.innerHTML = `<strong>${esc(r.name)}</strong> • ${km} KM • <strong>₹${final}</strong> (${esc(state.payment)})<br>${esc(state.pickup.name)} → ${esc(state.drop.name)}${state.scheduleNote ? `<br>Schedule: ${esc(state.scheduleNote)}` : ''}`;
+  openModal('passengerModal');
+});
+
+$('passengerForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const paxName = $('paxName').value.trim();
+  const paxPhone = $('paxPhone').value.trim();
+  if (!paxName || !/^[0-9]{10}$/.test(paxPhone)) return toast('Sahi naam aur 10-digit mobile daalein');
+
+  const r = RIDES.find(x => x.id === state.selectedRideId) || RIDES[0];
+  const { final, km } = calcFare(r);
+  const now = new Date();
+  const trip = {
+    id: 'SR' + String(Date.now()).slice(-6),
+    otp: String(Math.floor(1000 + Math.random() * 9000)),
+    ride: r.name, rideId: r.id,
+    paxName, paxPhone,
+    pickup: state.pickup.name, drop: state.drop.name,
+    km, fare: final, payment: state.payment,
+    coupon: state.coupon || '',
+    schedule: state.scheduleNote,
+    status: 'Pending', riderCode: '', riderName: '',
+    date: now.toLocaleDateString('en-IN'),
+    time: now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' })
+  };
+
+  trips.unshift(trip);
+  state.lastBookingId = trip.id;
+  saveAll('trips');
+
+  const waNum = String(settings.waNum || '918797221991').replace(/\D/g, '');
+  const msg = `*SiwanRide Booking ${trip.id}*\nYatri: ${paxName} (${paxPhone})\n${r.name} ${km}km • ₹${final}\n${trip.pickup} → ${trip.drop}\nOTP: ${trip.otp}${trip.schedule ? `\nSchedule: ${trip.schedule}` : ''}`;
+  const wa = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+
+  closeModal('passengerModal');
+  $('selectionView').style.display = 'none';
+  $('searchingView').classList.add('active');
+  $('searchingRideTitle').textContent = `${r.name} • ₹${final}`;
+  $('waDirectLink').href = wa;
+  renderPassengerBookingCard();
+  try { window.open(wa, '_blank', 'noopener,noreferrer'); } catch {}
+
+  e.target.reset();
+  toast('Booking saved & opening WhatsApp!');
+});
+
+$('cancelSearchBtn')?.addEventListener('click', () => {
+  $('searchingView').classList.remove('active');
+  $('selectionView').style.display = 'flex';
+});
+
+/* ---------- Rider onboarding ---------- */
+$('openRiderModalBtn')?.addEventListener('click', () => openModal('riderModal'));
+$('riderForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const msg = `*Rider Request*\nName: ${$('riderName').value}\nPhone: ${$('riderPhone').value}\nArea: ${$('riderArea').value}\nGPay: ${$('riderGpay').value}\nPhonePe: ${$('riderPhonepe').value}\nVehicle: ${$('riderVehicle').value}`;
+  const waNum = String(settings.waNum || '918797221991').replace(/\D/g, '');
+  try { window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer'); } catch {}
+  e.target.reset(); closeModal('riderModal'); toast('Sent on WhatsApp!');
+});
+
+/* ---------- Rider mode ---------- */
+function loadLock() {
+  const l = readLocal(KEYS.lock, null);
+  if (l && typeof l === 'object') { state.failedAttempts = l.failedAttempts || 0; state.lockUntil = l.lockUntil || 0; }
+}
+function saveLock() { writeLocal(KEYS.lock, { failedAttempts: state.failedAttempts, lockUntil: state.lockUntil }); }
+loadLock();
+
+$('openRiderModeBtn')?.addEventListener('click', () => {
+  if (state.loggedRider) {
+    const fresh = riders.find(r => r.code === state.loggedRider.code);
+    if (fresh?.active) { state.loggedRider = fresh; }
+    else { state.loggedRider = null; }
+  }
+  if (state.loggedRider) {
+    $('riderLoginView').style.display = 'none';
+    $('riderDashView').style.display = 'block';
+    renderRiderDash();
+  } else {
+    $('riderLoginView').style.display = 'block';
+    $('riderDashView').style.display = 'none';
+  }
+  openModal('riderModeModal');
+});
+
+$('riderLoginForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (Date.now() < state.lockUntil) {
+    const rem = Math.ceil((state.lockUntil - Date.now()) / 1000);
+    return toast(`Please wait ${rem}s`);
+  }
+  const code = $('loginRiderCode').value.trim().toUpperCase();
+  const pin = $('loginRiderPin').value.trim();
+  const found = riders.find(r =>
+    (String(r.code || '').toUpperCase() === code || String(r.phone || '') === code)
+    && String(r.pin) === pin
+  );
+  if (!found) {
+    state.failedAttempts++;
+    if (state.failedAttempts >= 3) {
+      state.lockUntil = Date.now() + 30000;
+      state.failedAttempts = 0;
+      saveLock();
+      return toast('3 galat attempts — 30s lock');
+    }
+    saveLock();
+    return toast('Invalid Special Code / PIN');
+  }
+  if (!found.active) return toast('Rider OFF by Owner');
+  state.failedAttempts = 0; state.lockUntil = 0; saveLock();
+  state.loggedRider = found;
+  $('riderLoginView').style.display = 'none';
+  $('riderDashView').style.display = 'block';
+  renderRiderDash();
+  toast(`Welcome, ${found.name}!`);
+});
+
+$('riderLogoutBtn')?.addEventListener('click', () => {
+  state.loggedRider = null;
+  $('riderDashView').style.display = 'none';
+  $('riderLoginView').style.display = 'block';
+});
+
+$('riderPayoutForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!state.loggedRider) return;
+  const r = riders.find(x => x.code === state.loggedRider.code);
+  if (!r) return;
+  r.pay = {
+    gpay: $('riderEditGpay').value.trim(),
+    phonepe: $('riderEditPhonepe').value.trim()
+  };
+  state.loggedRider = r;
+  saveAll('riders');
+  renderPassengerBookingCard();
+  toast('GPay / PhonePe saved');
+});
+
+function renderRiderDash() {
+  const r = state.loggedRider; if (!r) return;
+  const nameEl = $('activeRiderName'); if (nameEl) nameEl.textContent = `${r.name} • ${r.code}`;
+  const metaEl = $('activeRiderMeta'); if (metaEl) metaEl.textContent = `${r.vehicle} • ${r.plate}`;
+  const gpayEl = $('riderEditGpay'); if (gpayEl) gpayEl.value = r.pay?.gpay || '';
+  const phEl = $('riderEditPhonepe'); if (phEl) phEl.value = r.pay?.phonepe || '';
+
+  const done = trips.filter(t => t.riderCode === r.code && t.status === 'Completed');
+  const earned = done.reduce((s, t) => s + Number(t.fare || 0), 0);
+  const comm = Math.round(earned * ((settings.commissionPct || 10) / 100));
+  const pendingCount = trips.filter(t => t.status === 'Pending').length;
+
+  const stats = $('riderStats');
+  if (stats) stats.innerHTML = `
+    <div class="stat-card"><div class="num">${pendingCount}</div><div class="lbl">Pending</div></div>
+    <div class="stat-card"><div class="num">₹${earned - comm}</div><div class="lbl">Net Pay</div></div>
+    <div class="stat-card"><div class="num">₹${comm}</div><div class="lbl">Owner Fee</div></div>`;
+
+  const vis = trips.filter(t => t.status === 'Pending' || t.riderCode === r.code);
+  const list = $('riderTripsList');
+  if (!list) return;
+
+  if (!vis.length) {
+    list.innerHTML = '<div class="empty-state"><strong>Koi trip nahi hai</strong>Nayi booking aane par yahan dikhegi.</div>';
+    return;
+  }
+
+  list.innerHTML = vis.map(t => `
+    <div class="history-card" data-trip="${esc(t.id)}">
+      <div style="display:flex;justify-content:space-between;gap:6px;">
+        <strong>${esc(t.id)} • ${esc(t.ride)} • ₹${t.fare}</strong>
+        <span class="status-chip ${esc((t.status || 'Pending').toLowerCase())}">${esc(t.status || 'Pending')}</span>
+      </div>
+      <div>${esc(t.paxName)} (${esc(t.paxPhone)}) • ${esc(t.pickup)} → ${esc(t.drop)} (${t.km} km)</div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+        <a class="btn-sm blue" href="tel:${esc(t.paxPhone)}">Call</a>
+        <a class="btn-sm green" href="https://wa.me/91${esc(t.paxPhone)}" target="_blank" rel="noopener noreferrer">WA</a>
+        ${t.status === 'Pending' ? `<button type="button" class="btn-sm primary" data-acc="${esc(t.id)}">Accept</button>` : ''}
+        ${t.status === 'Accepted' && t.riderCode === r.code ? `<button type="button" class="btn-sm dark" data-otp="${esc(t.id)}">Verify OTP & Start</button>` : ''}
+        ${t.status === 'Started' && t.riderCode === r.code ? `<button type="button" class="btn-sm green" data-done="${esc(t.id)}">Complete</button>` : ''}
+        ${t.status !== 'Completed' && t.status !== 'Cancelled' ? `<button type="button" class="btn-sm red" data-cancel="${esc(t.id)}">Cancel</button>` : ''}
+      </div>
+      <div class="otp-input-wrap" data-otp-wrap="${esc(t.id)}" style="display:none;margin-top:8px;">
+        <input type="tel" maxlength="4" inputmode="numeric" placeholder="Enter 4-digit OTP" class="form-input" style="margin-bottom:6px;">
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-sm green" data-otp-confirm="${esc(t.id)}" style="flex:1;">Confirm OTP</button>
+          <button type="button" class="btn-sm dark" data-otp-cancel="${esc(t.id)}" style="flex:1;">Cancel</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => {
+    const t = trips.find(x => x.id === b.dataset.acc);
+    if (!t) return;
+    t.status = 'Accepted'; t.riderCode = r.code; t.riderName = r.name;
+    saveAll('trips'); renderRiderDash(); toast(`Trip ${t.id} accepted`);
+  }));
+
+  list.querySelectorAll('[data-otp]').forEach(b => b.addEventListener('click', () => {
+    const wrap = list.querySelector(`[data-otp-wrap="${b.dataset.otp}"]`);
+    if (wrap) { wrap.style.display = 'block'; wrap.querySelector('input').focus(); }
+  }));
+
+  list.querySelectorAll('[data-otp-confirm]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.otpConfirm;
+    const wrap = list.querySelector(`[data-otp-wrap="${id}"]`);
+    const input = wrap?.querySelector('input');
+    const t = trips.find(x => x.id === id);
+    if (!t || !input) return;
+    if (input.value.trim() !== String(t.otp)) return toast('Wrong OTP');
+    t.status = 'Started';
+    saveAll('trips'); renderRiderDash(); toast('Trip started!');
+  }));
+
+  list.querySelectorAll('[data-otp-cancel]').forEach(b => b.addEventListener('click', () => {
+    const wrap = list.querySelector(`[data-otp-wrap="${b.dataset.otpCancel}"]`);
+    if (wrap) wrap.style.display = 'none';
+  }));
+
+  list.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => {
+    const t = trips.find(x => x.id === b.dataset.done);
+    if (!t) return;
+    t.status = 'Completed';
+    saveAll('trips'); renderRiderDash(); toast(`Completed! ₹${t.fare} collected`);
+  }));
+
+  list.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => {
+    const t = trips.find(x => x.id === b.dataset.cancel);
+    if (!t) return;
+    const reason = prompt('Cancel reason:', 'Cancelled by rider');
+    if (reason === null) return;
+    t.status = 'Cancelled'; t.cancelReason = reason.trim() || 'Cancelled';
+    saveAll('trips'); renderRiderDash(); toast('Trip cancelled');
+  }));
+}
+
+/* ---------- Admin ---------- */
+let taps = 0, tapTimer = null;
+function openPin() { const i = $('adminPinInput'); if (i) i.value = ''; openModal('adminPinModal'); }
+$('topAdminLockBtn')?.addEventListener('click', openPin);
+$('sheetAdminLockBtn')?.addEventListener('click', openPin);
+$('brandLogoTap')?.addEventListener('click', () => {
+  taps++;
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { taps = 0; }, 1800);
+  if (taps >= 5) { taps = 0; openPin(); }
+});
+
+$('adminPinForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const entered = $('adminPinInput').value.trim();
+  if (entered !== String(settings.adminPin || '712502')) return toast('Wrong PIN');
+  closeModal('adminPinModal');
+  renderAdminTrips(); renderAdminRiders(); populateSettings();
+  openModal('adminModal');
+  toast('Owner Admin Panel unlocked');
+});
+
+document.querySelectorAll('[data-admintab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-admintab]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  const tab = b.dataset.admintab;
+  $('adminTabTrips').style.display = tab === 'trips' ? 'block' : 'none';
+  $('adminTabRiders').style.display = tab === 'riders' ? 'block' : 'none';
+  $('adminTabSettings').style.display = tab === 'settings' ? 'block' : 'none';
+}));
+
+function renderAdminTrips() {
+  const rev = trips.reduce((s, t) => s + Number(t.fare || 0), 0);
+  const comm = Math.round(rev * ((settings.commissionPct || 10) / 100));
+  const stats = $('adminStats');
+  if (stats) stats.innerHTML = `
+    <div class="stat-card"><div class="num">${trips.length}</div><div class="lbl">Trips</div></div>
+    <div class="stat-card"><div class="num">₹${rev}</div><div class="lbl">Gross</div></div>
+    <div class="stat-card"><div class="num">₹${comm}</div><div class="lbl">Owner Fee</div></div>`;
+
+  const list = $('adminTripsList'); if (!list) return;
+  if (!trips.length) {
+    list.innerHTML = '<div class="empty-state"><strong>No trips yet</strong>Passenger booking karte hi yahan dikhegi.</div>';
+    return;
+  }
+  list.innerHTML = trips.map(t => `
+    <div class="history-card">
+      <div style="display:flex;justify-content:space-between;gap:6px;">
+        <strong>${esc(t.id)} • ${esc(t.ride)} • ₹${t.fare}</strong>
+        <span class="status-chip ${esc((t.status || 'Pending').toLowerCase())}">${esc(t.status || 'Pending')}</span>
+      </div>
+      <div>${esc(t.paxName || '')} (${esc(t.paxPhone || '')}) • ${esc(t.pickup)} → ${esc(t.drop)} (${t.km} km)</div>
+      <div style="font-size:.73rem;color:#666;">Rider: ${esc(t.riderName || 'Unassigned')}${t.riderCode ? ' (' + esc(t.riderCode) + ')' : ''} • ${esc(t.payment || '')}${t.otp ? ' • OTP: ' + esc(t.otp) : ''}</div>
+    </div>`).join('');
+}
+
+function renderAdminRiders() {
+  const list = $('adminRidersList'); if (!list) return;
+  if (!riders.length) {
+    list.innerHTML = '<div class="empty-state"><strong>Koi rider nahi</strong>Upar form se rider add karein.</div>';
+    return;
+  }
+  list.innerHTML = riders.map(r => `
+    <div class="history-card">
+      <div style="display:flex;justify-content:space-between;gap:6px;">
+        <strong>${esc(r.name)}</strong>
+        <span class="status-chip ${r.active ? 'active' : 'inactive'}">${r.active ? 'ON' : 'OFF'}</span>
+      </div>
+      <div style="margin-top:3px;"><span class="code-pill">${esc(r.code)}</span> • PIN: ${esc(r.pin)} • ${esc(r.phone)}</div>
+      <div style="font-size:.73rem;margin-top:3px;">${esc(r.vehicle)} (${esc(r.plate)}) • ${esc(r.area || 'Siwan')}</div>
+      <div style="font-size:.73rem;margin-top:3px;">GPay: <strong>${esc(r.pay?.gpay || '-')}</strong> • PhonePe: <strong>${esc(r.pay?.phonepe || '-')}</strong></div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm primary" data-copy="${esc(r.code)}">Copy Code</button>
+        <button type="button" class="btn-sm ${r.active ? 'red' : 'green'}" data-toggle="${esc(r.code)}">${r.active ? 'Turn OFF' : 'Turn ON'}</button>
+      </div>
+    </div>`).join('');
+
+  list.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const code = b.dataset.copy;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).then(() => toast(`Copied: ${code}`)).catch(() => toast(code));
+    } else {
+      toast(code);
+    }
+  }));
+
+  list.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
+    const r = riders.find(x => x.code === b.dataset.toggle);
+    if (!r) return;
+    r.active = !r.active;
+    saveAll('riders');
+    renderAdminRiders();
+    if (state.loggedRider && state.loggedRider.code === r.code && !r.active) {
+      state.loggedRider = null;
+    }
+    toast(`${r.name} is now ${r.active ? 'ON' : 'OFF'}`);
+  }));
+}
+
+function genCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = 'SR-SWN-';
+  for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)];
+  s += '-';
+  for (let i = 0; i < 3; i++) s += A[Math.floor(Math.random() * A.length)];
+  return s;
+}
+$('regenRiderCodeBtn')?.addEventListener('click', () => { $('newRiderCode').value = genCode(); });
+
+$('adminAddRiderForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  let code = $('newRiderCode').value.trim().toUpperCase();
+  if (!code || riders.some(r => String(r.code).toUpperCase() === code)) code = genCode();
+  riders.unshift({
+    id: 'R' + String(Date.now()).slice(-4),
+    code,
+    name: $('newRiderName').value.trim(),
+    phone: $('newRiderPhone').value.trim(),
+    area: $('newRiderArea').value.trim(),
+    pin: $('newRiderPin').value.trim(),
+    plate: $('newRiderPlate').value.trim().toUpperCase(),
+    vehicle: $('newRiderVehicle').value,
+    pay: { gpay: $('newRiderGpay').value.trim(), phonepe: $('newRiderPhonepe').value.trim() },
+    active: true
+  });
+  saveAll('riders');
+  e.target.reset();
+  $('newRiderCode').value = genCode();
+  renderAdminRiders();
+  renderAdminTrips();
+  toast(`Rider added: ${code}`);
+});
+
+function populateSettings() {
+  $('setWaNum').value = settings.waNum || '';
+  $('setOwnerGpay').value = settings.ownerPay?.gpay || '';
+  $('setOwnerPhonepe').value = settings.ownerPay?.phonepe || '';
+  $('setCommission').value = settings.commissionPct ?? 10;
+  $('setAdminPin').value = settings.adminPin || '712502';
+  $('rateBike').value = settings.rates.bike.perKm;
+  $('minBike').value = settings.rates.bike.min;
+  $('rateAuto').value = settings.rates.auto.perKm;
+  $('minAuto').value = settings.rates.auto.min;
+}
+
+$('adminSettingsForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  settings.waNum = $('setWaNum').value.replace(/\D/g, '') || '918797221991';
+  settings.ownerPay = {
+    gpay: $('setOwnerGpay').value.trim(),
+    phonepe: $('setOwnerPhonepe').value.trim()
+  };
+  settings.commissionPct = Number($('setCommission').value) || 0;
+  const newPin = $('setAdminPin').value.trim();
+  if (newPin && newPin.length >= 4) settings.adminPin = newPin;
+  settings.rates.bike = { perKm: +$('rateBike').value || 7, min: +$('minBike').value || 30 };
+  settings.rates.auto = { perKm: +$('rateAuto').value || 11, min: +$('minAuto').value || 50 };
+  saveAll('settings');
+  syncOwnerUI();
+  renderRides();
+  renderPassengerBookingCard();
+  toast('Settings saved');
+});
+
+/* ---------- History ---------- */
+$('historyBtn')?.addEventListener('click', () => {
+  const c = $('historyContainer'); if (!c) return;
+  if (!trips.length) {
+    c.innerHTML = '<div class="empty-state"><strong>No rides yet</strong>Aapki pehli booking yahan dikhegi.</div>';
+  } else {
+    c.innerHTML = trips.map(t => `
+      <div class="history-card">
+        <div style="display:flex;justify-content:space-between;gap:6px;font-weight:800;">
+          <span>${esc(t.id)} • ${esc(t.ride)}</span>
+          <span style="color:#16a34a;">₹${t.fare}</span>
+        </div>
+        <div>${esc(t.pickup)} → ${esc(t.drop)} (${t.km} km)</div>
+        <div style="font-size:.73rem;color:#777;margin-top:3px;">
+          ${esc(t.date || '')} ${esc(t.time || '')} • ${esc(t.status || 'Pending')} • ${esc(t.payment || '')}
+        </div>
+      </div>`).join('');
+  }
+  openModal('historyModal');
+});
+$('tripDetailsBtn')?.addEventListener('click', () => $('historyBtn')?.click());
+
+/* ---------- Boot ---------- */
+function boot() {
+  syncOwnerUI();
+  updateMapPins();
+  renderRides();
+  animateVehicles();
+  const codeInput = $('newRiderCode'); if (codeInput) codeInput.value = genCode();
+  if (firebaseReady) setSyncBadge('Firebase Live', 'live');
+  else setSyncBadge('Local');
+  console.log('[SiwanRide v10] booted | Firebase:', firebaseReady);
+}
+boot();
+
+/* ---------- Debug API ---------- */
+window.SiwanRide = {
+  get settings() { return settings; },
+  get state() { return state; },
+  get trips() { return trips; },
+  get riders() { return riders; },
+  get firebaseReady() { return firebaseReady; }
+};
+</script>
+</body>
+</html>
